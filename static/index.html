@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CompeteIQ — AI Competitive Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner { animation: spin 1s linear infinite; }
+        details summary { cursor: pointer; }
+        details summary::-webkit-details-marker { display: none; }
+        details summary::before { content: '▸ '; font-size: 0.75rem; }
+        details[open] summary::before { content: '▾ '; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+    <!-- Input Form -->
+    <div id="form-section" class="min-h-screen flex items-center justify-center px-4">
+        <div class="max-w-2xl w-full text-center">
+            <h1 class="text-5xl font-bold mb-3 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">CompeteIQ</h1>
+            <p class="text-gray-400 text-lg mb-10">AI-powered competitive analysis in seconds</p>
+            <div class="flex gap-3 mb-6">
+                <input id="product-input" type="text" placeholder="Enter a product or company name..."
+                    class="flex-1 px-5 py-4 rounded-xl bg-gray-800 border border-gray-700 text-white text-lg placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                />
+                <button id="analyze-btn" onclick="startAnalysis()"
+                    class="px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-lg transition-colors">
+                    Analyze
+                </button>
+            </div>
+            <div class="flex justify-center gap-3 flex-wrap">
+                <span class="text-gray-500 text-sm pt-1">Try:</span>
+                <button onclick="fillAndAnalyze('Notion')" class="px-4 py-1.5 rounded-full bg-gray-800 hover:bg-gray-700 text-sm text-gray-300 border border-gray-700 transition-colors">Notion</button>
+                <button onclick="fillAndAnalyze('Slack')" class="px-4 py-1.5 rounded-full bg-gray-800 hover:bg-gray-700 text-sm text-gray-300 border border-gray-700 transition-colors">Slack</button>
+                <button onclick="fillAndAnalyze('Figma')" class="px-4 py-1.5 rounded-full bg-gray-800 hover:bg-gray-700 text-sm text-gray-300 border border-gray-700 transition-colors">Figma</button>
+                <button onclick="fillAndAnalyze('Zoom')" class="px-4 py-1.5 rounded-full bg-gray-800 hover:bg-gray-700 text-sm text-gray-300 border border-gray-700 transition-colors">Zoom</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-section" class="min-h-screen flex items-center justify-center px-4 hidden">
+        <div class="max-w-md w-full text-center">
+            <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full spinner mx-auto mb-8"></div>
+            <h2 class="text-2xl font-semibold mb-2">Analyzing <span id="loading-product" class="text-blue-400"></span></h2>
+            <p class="text-gray-400 mb-8">This usually takes 30-60 seconds</p>
+            <div class="space-y-4 text-left">
+                <div id="step-searching" class="flex items-center gap-3 text-gray-500">
+                    <div class="w-6 h-6 rounded-full border-2 border-gray-600 flex items-center justify-center text-xs">1</div>
+                    <span>Searching the web for competitive data...</span>
+                </div>
+                <div id="step-search-complete" class="flex items-center gap-3 text-gray-500">
+                    <div class="w-6 h-6 rounded-full border-2 border-gray-600 flex items-center justify-center text-xs">2</div>
+                    <span>Compiling initial results...</span>
+                </div>
+                <div id="step-deep-searching" class="flex items-center gap-3 text-gray-500">
+                    <div class="w-6 h-6 rounded-full border-2 border-gray-600 flex items-center justify-center text-xs">3</div>
+                    <span>Deep research — funding, sentiment, trends...</span>
+                </div>
+                <div id="step-deep-search-complete" class="flex items-center gap-3 text-gray-500">
+                    <div class="w-6 h-6 rounded-full border-2 border-gray-600 flex items-center justify-center text-xs">4</div>
+                    <span>Merging all research data...</span>
+                </div>
+                <div id="step-analyzing" class="flex items-center gap-3 text-gray-500">
+                    <div class="w-6 h-6 rounded-full border-2 border-gray-600 flex items-center justify-center text-xs">5</div>
+                    <span>AI analyzing competitive landscape...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard-section" class="hidden">
+        <header class="border-b border-gray-800 px-6 py-4 flex items-center justify-between">
+            <h1 class="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">CompeteIQ</h1>
+            <button onclick="resetForm()" class="px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm text-gray-300 border border-gray-700 transition-colors">New Analysis</button>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+            <!-- Market Overview -->
+            <section>
+                <h2 class="text-2xl font-bold mb-1" id="dash-product-name"></h2>
+                <p class="text-gray-400 text-sm mb-4">Competitive Analysis Report</p>
+                <div class="bg-gray-900 rounded-xl border border-gray-800 p-6">
+                    <h3 class="text-lg font-semibold mb-3 text-blue-400">Market Overview</h3>
+                    <p id="dash-market-overview" class="text-gray-300 leading-relaxed"></p>
+                </div>
+            </section>
+
+            <!-- News Digest -->
+            <section id="news-digest-section" class="hidden">
+                <h3 class="text-xl font-semibold mb-4">News Digest</h3>
+                <div id="dash-news-digest" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            </section>
+
+            <!-- Competitors -->
+            <section>
+                <h3 class="text-xl font-semibold mb-4">Key Competitors</h3>
+                <div id="dash-competitors" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- SWOT -->
+            <section>
+                <h3 class="text-xl font-semibold mb-4">SWOT Analysis</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-gray-900 rounded-xl border border-green-900/50 p-5">
+                        <h4 class="font-semibold text-green-400 mb-3">Strengths</h4>
+                        <ul id="dash-strengths" class="space-y-2 text-gray-300 text-sm"></ul>
+                    </div>
+                    <div class="bg-gray-900 rounded-xl border border-red-900/50 p-5">
+                        <h4 class="font-semibold text-red-400 mb-3">Weaknesses</h4>
+                        <ul id="dash-weaknesses" class="space-y-2 text-gray-300 text-sm"></ul>
+                    </div>
+                    <div class="bg-gray-900 rounded-xl border border-blue-900/50 p-5">
+                        <h4 class="font-semibold text-blue-400 mb-3">Opportunities</h4>
+                        <ul id="dash-opportunities" class="space-y-2 text-gray-300 text-sm"></ul>
+                    </div>
+                    <div class="bg-gray-900 rounded-xl border border-yellow-900/50 p-5">
+                        <h4 class="font-semibold text-yellow-400 mb-3">Threats</h4>
+                        <ul id="dash-threats" class="space-y-2 text-gray-300 text-sm"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Strategies -->
+            <section>
+                <h3 class="text-xl font-semibold mb-4">Strategic Recommendations</h3>
+                <div id="dash-strategies" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </section>
+
+            <!-- Key Insights -->
+            <section>
+                <h3 class="text-xl font-semibold mb-4">Key Insights</h3>
+                <div class="bg-gray-900 rounded-xl border border-gray-800 p-6">
+                    <ul id="dash-insights" class="space-y-3 text-gray-300"></ul>
+                </div>
+            </section>
+
+            <!-- Strategic Assessment -->
+            <section id="strategic-assessment-section" class="hidden">
+                <h3 class="text-xl font-semibold mb-4">Strategic Assessment</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-gray-900 rounded-xl border border-red-900/50 p-5">
+                        <h4 class="font-semibold text-red-400 mb-3">Biggest Threats</h4>
+                        <ul id="dash-biggest-threats" class="space-y-2 text-gray-300 text-sm"></ul>
+                    </div>
+                    <div class="bg-gray-900 rounded-xl border border-purple-900/50 p-5">
+                        <h4 class="font-semibold text-purple-400 mb-3">Market Gaps</h4>
+                        <ul id="dash-market-gaps" class="space-y-2 text-gray-300 text-sm"></ul>
+                    </div>
+                    <div class="bg-gray-900 rounded-xl border border-green-900/50 p-5">
+                        <h4 class="font-semibold text-green-400 mb-3">Urgent Opportunities</h4>
+                        <ul id="dash-urgent-opportunities" class="space-y-2 text-gray-300 text-sm"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 90-Day Action Plan -->
+            <section id="action-plan-section" class="hidden pb-12">
+                <h3 class="text-xl font-semibold mb-4">90-Day Action Plan</h3>
+                <div id="dash-action-plan" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Error Toast -->
+    <div id="error-toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-red-900/90 border border-red-700 text-red-100 px-6 py-3 rounded-xl shadow-lg hidden max-w-lg text-center">
+        <p id="error-message"></p>
+    </div>
+
+<script>
+const ALL_STEPS = ['step-searching', 'step-search-complete', 'step-deep-searching', 'step-deep-search-complete', 'step-analyzing'];
+
+function fillAndAnalyze(name) {
+    document.getElementById('product-input').value = name;
+    startAnalysis();
+}
+
+function showSection(id) {
+    ['form-section', 'loading-section', 'dashboard-section'].forEach(s => {
+        document.getElementById(s).classList.toggle('hidden', s !== id);
+    });
+}
+
+function activateStep(stepId) {
+    const el = document.getElementById(stepId);
+    el.classList.remove('text-gray-500');
+    el.classList.add('text-blue-400');
+    const dot = el.querySelector('div');
+    dot.classList.remove('border-gray-600');
+    dot.classList.add('border-blue-400', 'bg-blue-500/20');
+}
+
+function completeStep(stepId) {
+    const el = document.getElementById(stepId);
+    el.classList.remove('text-blue-400', 'text-gray-500');
+    el.classList.add('text-green-400');
+    const dot = el.querySelector('div');
+    dot.classList.remove('border-gray-600', 'border-blue-400', 'bg-blue-500/20');
+    dot.classList.add('border-green-400', 'bg-green-500/20');
+    dot.innerHTML = '&#10003;';
+}
+
+function resetSteps() {
+    ALL_STEPS.forEach((id, i) => {
+        const el = document.getElementById(id);
+        el.classList.remove('text-blue-400', 'text-green-400');
+        el.classList.add('text-gray-500');
+        const dot = el.querySelector('div');
+        dot.classList.remove('border-blue-400', 'bg-blue-500/20', 'border-green-400', 'bg-green-500/20');
+        dot.classList.add('border-gray-600');
+        dot.innerHTML = String(i + 1);
+    });
+}
+
+function showError(msg) {
+    const toast = document.getElementById('error-toast');
+    document.getElementById('error-message').textContent = msg;
+    toast.classList.remove('hidden');
+    setTimeout(() => toast.classList.add('hidden'), 6000);
+}
+
+function startAnalysis() {
+    const product = document.getElementById('product-input').value.trim();
+    if (!product) return;
+
+    document.getElementById('loading-product').textContent = product;
+    resetSteps();
+    showSection('loading-section');
+
+    const url = '/api/analyze?product_name=' + encodeURIComponent(product);
+    const evtSource = new EventSource(url);
+
+    evtSource.addEventListener('status', e => {
+        handleSSE('status', e.data);
+    });
+
+    evtSource.addEventListener('result', e => {
+        handleSSE('result', e.data);
+        evtSource.close();
+    });
+
+    evtSource.addEventListener('error', e => {
+        if (e.data) {
+            handleSSE('error', e.data);
+        } else {
+            showError('Connection lost. Please try again.');
+            showSection('form-section');
+        }
+        evtSource.close();
+    });
+}
+
+function handleSSE(event, data) {
+    if (event === 'status') {
+        const status = JSON.parse(data);
+        if (status.phase === 'searching') {
+            activateStep('step-searching');
+        } else if (status.phase === 'search_complete') {
+            completeStep('step-searching');
+            activateStep('step-search-complete');
+        } else if (status.phase === 'deep_searching') {
+            completeStep('step-search-complete');
+            activateStep('step-deep-searching');
+        } else if (status.phase === 'deep_search_complete') {
+            completeStep('step-deep-searching');
+            activateStep('step-deep-search-complete');
+        } else if (status.phase === 'analyzing') {
+            completeStep('step-deep-search-complete');
+            activateStep('step-analyzing');
+        }
+    } else if (event === 'result') {
+        completeStep('step-analyzing');
+        const analysis = JSON.parse(data);
+        setTimeout(() => renderDashboard(analysis), 500);
+    } else if (event === 'error') {
+        const err = JSON.parse(data);
+        showError(err.message || 'An error occurred.');
+        showSection('form-section');
+    }
+}
+
+const NEWS_TYPE_COLORS = {
+    launch: 'bg-blue-500/20 text-blue-400 border-blue-800',
+    funding: 'bg-green-500/20 text-green-400 border-green-800',
+    partnership: 'bg-purple-500/20 text-purple-400 border-purple-800',
+    controversy: 'bg-red-500/20 text-red-400 border-red-800',
+    growth: 'bg-yellow-500/20 text-yellow-400 border-yellow-800',
+};
+
+const SENTIMENT_BADGE = {
+    positive: 'bg-green-500/20 text-green-400 border-green-800',
+    mixed: 'bg-yellow-500/20 text-yellow-400 border-yellow-800',
+    negative: 'bg-red-500/20 text-red-400 border-red-800',
+};
+
+const MONTH_COLORS = ['border-blue-500', 'border-purple-500', 'border-green-500'];
+
+function renderDashboard(analysis) {
+    document.getElementById('dash-product-name').textContent = analysis.product_name;
+    document.getElementById('dash-market-overview').textContent = analysis.market_overview;
+
+    // News Digest
+    const newsSection = document.getElementById('news-digest-section');
+    if (analysis.news_digest && analysis.news_digest.length > 0) {
+        newsSection.classList.remove('hidden');
+        document.getElementById('dash-news-digest').innerHTML = analysis.news_digest.map(item => {
+            const tc = NEWS_TYPE_COLORS[item.type] || NEWS_TYPE_COLORS.launch;
+            return `
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-4">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xs px-2 py-0.5 rounded-full border ${tc}">${esc(item.type)}</span>
+                    <span class="text-xs text-gray-500">${esc(item.competitor_name)}</span>
+                </div>
+                <h4 class="font-medium text-sm mb-1">${esc(item.headline)}</h4>
+                <p class="text-gray-400 text-xs">${esc(item.summary)}</p>
+            </div>`;
+        }).join('');
+    } else {
+        newsSection.classList.add('hidden');
+    }
+
+    // Competitors
+    const compGrid = document.getElementById('dash-competitors');
+    compGrid.innerHTML = analysis.competitors.map(c => {
+        const sentimentLabel = c.sentiment ? c.sentiment.net_sentiment : '';
+        const sentimentClass = SENTIMENT_BADGE[sentimentLabel] || SENTIMENT_BADGE.mixed;
+
+        let insightsHtml = '';
+        if (c.insights) {
+            insightsHtml = `
+            <details class="mt-3 border-t border-gray-800 pt-3">
+                <summary class="text-green-400 text-sm font-medium">What's Working</summary>
+                <div class="mt-2 text-sm text-gray-400 space-y-2">
+                    <div><span class="text-gray-300 font-medium">Top Features:</span> ${c.insights.top_features.map(f => esc(f)).join(', ')}</div>
+                    <div><span class="text-gray-300 font-medium">Growth Signals:</span> ${c.insights.growth_signals.map(f => esc(f)).join(', ')}</div>
+                    <div><span class="text-gray-300 font-medium">Winning Segments:</span> ${c.insights.winning_segments.map(f => esc(f)).join(', ')}</div>
+                    <div><span class="text-gray-300 font-medium">Marketing Angles:</span> ${c.insights.marketing_angles.map(f => esc(f)).join(', ')}</div>
+                </div>
+            </details>`;
+        }
+
+        let devHtml = '';
+        if (c.recent_developments && c.recent_developments.length > 0) {
+            devHtml = `
+            <details class="mt-3 border-t border-gray-800 pt-3">
+                <summary class="text-blue-400 text-sm font-medium">Recent Developments</summary>
+                <div class="mt-2 space-y-2">
+                    ${c.recent_developments.map(d => {
+                        const dtc = NEWS_TYPE_COLORS[d.type] || NEWS_TYPE_COLORS.launch;
+                        return `<div class="text-sm"><span class="inline-block text-xs px-1.5 py-0.5 rounded border ${dtc} mr-1">${esc(d.type)}</span><span class="text-gray-300">${esc(d.headline)}</span><span class="text-gray-500 text-xs ml-1">(${esc(d.recency)})</span><p class="text-gray-500 text-xs mt-0.5">${esc(d.summary)}</p></div>`;
+                    }).join('')}
+                </div>
+            </details>`;
+        }
+
+        let sentimentHtml = '';
+        if (c.sentiment) {
+            sentimentHtml = `
+            <details class="mt-3 border-t border-gray-800 pt-3">
+                <summary class="text-yellow-400 text-sm font-medium">Customer Sentiment</summary>
+                <div class="mt-2 text-sm space-y-2">
+                    <div><span class="text-green-400 font-medium">Love:</span> <span class="text-gray-400">${c.sentiment.what_users_love.map(s => esc(s)).join('; ')}</span></div>
+                    <div><span class="text-red-400 font-medium">Complaints:</span> <span class="text-gray-400">${c.sentiment.common_complaints.map(s => esc(s)).join('; ')}</span></div>
+                </div>
+            </details>`;
+        }
+
+        return `
+        <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+            <div class="flex items-start justify-between mb-3">
+                <h4 class="font-semibold text-lg">${esc(c.name)}</h4>
+                <div class="flex gap-2">
+                    ${sentimentLabel ? `<span class="text-xs px-2 py-1 rounded-full border ${sentimentClass}">${esc(sentimentLabel)}</span>` : ''}
+                    <span class="text-xs px-2 py-1 rounded-full bg-gray-800 text-gray-400">${esc(c.market_position)}</span>
+                </div>
+            </div>
+            <p class="text-gray-400 text-sm mb-3">${esc(c.description)}</p>
+            <div class="grid grid-cols-2 gap-3 text-sm mb-3">
+                <div>
+                    <span class="text-green-400 font-medium block mb-1">Strengths</span>
+                    <ul class="text-gray-400 space-y-1">${c.strengths.map(s => `<li>• ${esc(s)}</li>`).join('')}</ul>
+                </div>
+                <div>
+                    <span class="text-red-400 font-medium block mb-1">Weaknesses</span>
+                    <ul class="text-gray-400 space-y-1">${c.weaknesses.map(w => `<li>• ${esc(w)}</li>`).join('')}</ul>
+                </div>
+            </div>
+            <div class="flex gap-4 text-xs text-gray-500 border-t border-gray-800 pt-3">
+                <span><strong class="text-gray-400">Pricing:</strong> ${esc(c.pricing_model)}</span>
+            </div>
+            <div class="mt-2 text-xs text-purple-400">&#9733; ${esc(c.key_differentiator)}</div>
+            ${insightsHtml}
+            ${devHtml}
+            ${sentimentHtml}
+        </div>`;
+    }).join('');
+
+    // SWOT
+    renderList('dash-strengths', analysis.swot.strengths);
+    renderList('dash-weaknesses', analysis.swot.weaknesses);
+    renderList('dash-opportunities', analysis.swot.opportunities);
+    renderList('dash-threats', analysis.swot.threats);
+
+    // Strategies
+    const stratGrid = document.getElementById('dash-strategies');
+    const priorityColors = {
+        high: 'bg-red-500/20 text-red-400 border-red-800',
+        medium: 'bg-yellow-500/20 text-yellow-400 border-yellow-800',
+        low: 'bg-green-500/20 text-green-400 border-green-800',
+    };
+    stratGrid.innerHTML = analysis.strategies.map(s => {
+        const pc = priorityColors[s.priority] || priorityColors.medium;
+        return `
+        <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-xs px-2 py-0.5 rounded-full border ${pc}">${esc(s.priority)}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">${esc(s.category)}</span>
+            </div>
+            <h4 class="font-semibold mb-2">${esc(s.title)}</h4>
+            <p class="text-gray-400 text-sm">${esc(s.description)}</p>
+        </div>`;
+    }).join('');
+
+    // Key Insights
+    const insightsList = document.getElementById('dash-insights');
+    insightsList.innerHTML = analysis.key_insights.map((insight, i) => `
+        <li class="flex gap-3">
+            <span class="text-blue-400 font-semibold">${i + 1}.</span>
+            <span>${esc(insight)}</span>
+        </li>
+    `).join('');
+
+    // Strategic Assessment
+    const assessSection = document.getElementById('strategic-assessment-section');
+    const hasThreats = analysis.biggest_threats && analysis.biggest_threats.length > 0;
+    const hasGaps = analysis.market_gaps && analysis.market_gaps.length > 0;
+    const hasOpps = analysis.urgent_opportunities && analysis.urgent_opportunities.length > 0;
+    if (hasThreats || hasGaps || hasOpps) {
+        assessSection.classList.remove('hidden');
+        renderList('dash-biggest-threats', analysis.biggest_threats || []);
+        renderList('dash-market-gaps', analysis.market_gaps || []);
+        renderList('dash-urgent-opportunities', analysis.urgent_opportunities || []);
+    } else {
+        assessSection.classList.add('hidden');
+    }
+
+    // 90-Day Action Plan
+    const planSection = document.getElementById('action-plan-section');
+    if (analysis.action_plan_90day && analysis.action_plan_90day.length > 0) {
+        planSection.classList.remove('hidden');
+        document.getElementById('dash-action-plan').innerHTML = analysis.action_plan_90day.map((m, i) => {
+            const borderColor = MONTH_COLORS[i] || MONTH_COLORS[0];
+            return `
+            <div class="bg-gray-900 rounded-xl border-l-4 ${borderColor} border border-gray-800 p-5">
+                <div class="text-xs text-gray-500 mb-1">${esc(m.month)}</div>
+                <h4 class="font-semibold mb-2">${esc(m.title)}</h4>
+                <p class="text-gray-400 text-sm mb-3">${esc(m.description)}</p>
+                <ul class="space-y-1 text-sm text-gray-300">
+                    ${m.actions.map(a => `<li class="flex gap-2"><span class="text-gray-600">-</span><span>${esc(a)}</span></li>`).join('')}
+                </ul>
+            </div>`;
+        }).join('');
+    } else {
+        planSection.classList.add('hidden');
+    }
+
+    showSection('dashboard-section');
+}
+
+function renderList(id, items) {
+    document.getElementById(id).innerHTML = items.map(item => `<li>• ${esc(item)}</li>`).join('');
+}
+
+function esc(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+function resetForm() {
+    document.getElementById('product-input').value = '';
+    showSection('form-section');
+}
+
+document.getElementById('product-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') startAnalysis();
+});
+</script>
+</body>
+</html>
